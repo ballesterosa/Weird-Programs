@@ -7,9 +7,13 @@
 #include <x86intrin.h>
 #include "WeirdMachine.h"
 
+#ifndef RERUN
+#define RERUN 1
+#endif
+
 /* Config */
-const int rerun = 3;
 const int verbose = 0;
+const int rerun = RERUN;
 unsigned tot_trials = 100000;
 
 uint16_t delays[4096];
@@ -257,7 +261,7 @@ void test_acc(
   clock_gettime(CLOCK_MONOTONIC, &ts_end);
   uint64_t tot_ns = time_elasped(&ts_start, &ts_end);
 
-  printf("=== %s gate ===\n", name);
+  printf("=== %s ===\n", name);
   printf("Accuracy: %.5f%%, ", (double)tot_correct_counts / tot_trials * 100);
   printf("Error detected: %.5f%%, ", (double)tot_detected_counts / tot_trials * 100);
   printf("Undetected error: %.5f%%\n", (double)tot_error_counts / tot_trials * 100);

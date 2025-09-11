@@ -85,22 +85,20 @@ def parse_output(output: str) -> List[Tuple[str, float, float]]:
     return results
 
 
-def run_circuit(
-    circuit: str, iters: int, ec: bool, timeout: int | float = -1
+def run_program(
+    program: str, iters: int, timeout: int | float = -1
 ) -> List[Tuple[str, float, float]]:
     """
-    Measure the accuracy and runtime of a circuit.
-    This function executes a circuit for `iters` times to measure the
+    Measure the accuracy and runtime of a weird program.
+    This function executes a weird program for `iters` times to measure the
     accuracy and runtime.
-    When timeout is -1, there is no timeout when running the circuit.
+    When timeout is -1, there is no timeout when running the weird program.
     The return value is a tuple of two floats, (accuracy (%), runtime (us)).
     """
     if timeout == 0:
-        return [0.0, 0.0]
+        return [("", 0.0, 0.0)]
 
-    cmd = [circuit, "-t", str(iters)]
-    if ec:
-        cmd.append("-r")
+    cmd = [program, "-t", str(iters)]
 
     proc = subprocess.run(
         cmd,
