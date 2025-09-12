@@ -12,6 +12,9 @@
 
 namespace WM {
 
+// trigger transient execution by modifying the return address
+// `dest` is the new return address and its access latency determines the transient
+// window size
 __attribute__((noinline))
 void createWindow(void* dest) {
   asm volatile(

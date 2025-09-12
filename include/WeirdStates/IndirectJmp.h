@@ -36,6 +36,7 @@ void decode_table();
   "shl $16, %%rax\n" \
   WR_READ_2(id3, id4)
 
+// write `val` to WR (`id` is static)
 #define WR_WRITE(id, val) asm volatile( \
   "mov %[target], %%rbx\n" \
   "call jmpreg" #id "\n" \
@@ -50,6 +51,9 @@ namespace WM {
   unsigned read(uint16_t regId, int retry = 1);
   unsigned decoder(uint16_t regId);
   unsigned btbToCache(uint16_t regId);
+
+  // read WR in transient execution
+  // the value of `delayed` should NOT be ready before transient execution ends
   inline unsigned readTransient(uint16_t regId, uint16_t delayed) {
     uint8_t* regPtr = (uint8_t*)jmpreg0 + regId * ALIGN;
     uint8_t* tblPtr = (uint8_t*)nullptr + delayed;
@@ -64,6 +68,8 @@ namespace WM {
     );
     return got;
   }
+
+  // write `val` to WR (`regId` can be dynamic)
   inline unsigned write(uint16_t regId, uint16_t val) {
     uint8_t* regPtr = (uint8_t*)jmpreg0 + regId * ALIGN;
     uint8_t* tblPtr = (uint8_t*)decode_table + val * TBL_STRIDE;

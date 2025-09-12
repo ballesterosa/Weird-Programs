@@ -37,6 +37,8 @@ int setHistory(int val) {
   #pragma clang loop unroll(full)
   for (int i = 0; i < 32; i++) {
     asm volatile(
+      // read 2 bits at a time
+      // jump to different locations based on the 2-bit value
       "cmp $3, %[val]\n"
       "jz .+16\n"
       "cmp $2, %[val]\n"
@@ -58,7 +60,7 @@ int setHistory(int val) {
   return out;
 }
 
-// allocate memory for jmpreg, decodeTbl, and cache side channel
+// allocate memory for the cache side channel
 void allocate() {
   int protRW = PROT_READ | PROT_WRITE;
 
@@ -67,12 +69,12 @@ void allocate() {
   );
   assert(sideChannel != MAP_FAILED && "Failed to allocate memory for side channel");
 
-  // init cache side channel
+  // init the cache side channel
   for (int i = 0; i < SIDE_CHANNEL_SIZE; i++) sideChannel[i] = 0;
   for (int i = 63; i < SIDE_CHANNEL_SIZE; i += 4096) sideChannel[i] = 123;
 }
 
-// deallocate memory for jmpreg and decodeTbl
+// deallocate memory for the cache side channel
 void deallocate() {
   munmap(sideChannel, SIDE_CHANNEL_SIZE);
   sideChannel = nullptr;
@@ -191,7 +193,7 @@ unsigned decoder(uint16_t regId) {
   return result;
 }
 
-// Decode a byte from jmpreg using cache side channel (done in transient execution).
+// decode a byte from jmpreg using cache side channel (done in transient execution).
 unsigned btbToCache(uint16_t regId) {
   uint8_t* windowDelay = getAddr(sideChannel, 0);
   uint8_t* targetDelay1 = getAddr(sideChannel, 33);
@@ -217,6 +219,10 @@ unsigned btbToCache(uint16_t regId) {
 
 }
 
+// Below is the allocation of the BTB weird registers. Section 4.2 and 4.3 of our
+// paper explain how they work in details.
+
+// BTB weird registers (1024 indirect jumps)
 __attribute__((aligned(32)))
 void jmpreg0() {
   asm volatile (
@@ -233,6 +239,7 @@ void jmpreg0() {
   );
 }
 
+// the decode table with 65536 entries (see Section 4.3)
 __attribute__((aligned(4096)))
 void decode_table() {
   asm volatile (

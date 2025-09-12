@@ -14,7 +14,7 @@
 /* Config */
 const int verbose = 0;
 const int rerun = RERUN;
-unsigned tot_trials = 100000;
+unsigned tot_trials = 1000;
 
 uint16_t delays[4096];
 

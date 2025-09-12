@@ -16,7 +16,7 @@
 const int rerun = RERUN;
 const int verbose = 0;
 const bool random_key = 1;
-unsigned tot_trials = 100000;
+unsigned tot_trials = 1000;
 
 uint16_t delays[4096];
 

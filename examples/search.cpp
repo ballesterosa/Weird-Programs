@@ -15,7 +15,7 @@
 const int rerun = RERUN;
 const int verbose = 0;
 const int size = 512 * 1024;
-unsigned tot_trials = 100000;
+unsigned tot_trials = 1000;
 
 int data[size];
 uint16_t delays[4096];

@@ -1,0 +1,32 @@
+# Weird Programs
+
+An implementation of microarchitectural weird machines that performs computation using *weird programs* that outperforms the existing *weird circuits* 1-2 orders of magnitude speedup.
+For more information, please refer to our paper.
+
+## What are weird programs?
+
+Weird programs are microarchitectural weird machines (μWMs) that can perform computation purely using microarchitectural side effects.
+Its computation happens in transient execution, and its states are stored in microarchitectural components.
+This means that there is no visible architectural trace, and it is not possible to analyze its execution using a debugger.
+
+Previously, μWMs adopt a circuit model and perform computation using small logic gates (*weird gates*) with limited computational ability.
+We instead propose *weird programs* that adopt the **processor model**, which allows μWMs to perform computation using ISA instructions that are much more powerful than small logic gates through *transient architectural execution*.
+This significantly improves the computational ability and the performance of μWMs, and it is a lot easier to implement μWMs following our construction as programmers can create a weird program similar to how they write a C++ program.
+
+## Compile and run our code
+
+We implement our weird programs using C++, and we use cmake, ninja, and LLVM 17 to build our code.
+We provide a bash script ([`install.sh`](./install.sh)) to compile the code. 
+Execute this script with the `--install-dep` argument to install the required dependencies (requires `sudo` permission).
+
+After the execution of `install.sh`, the executables of our example weird programs (`aes.elf`, `search.elf`, and `simon.elf`) should be created in both `build/rerun1/` and `build/rerun3`.
+The executables in `build/rerun3` will run the weird programs with 2-out-of-3 majority voting, and therefore they should have higher accuracy while with 3X runtime than the ones in `build/rerun1`, which only runs the weird program once without majority voting.
+
+To reproduce our results, execute the bash script [`run.sh`](./run.sh), which will execute all our weird programs, with and without majority voting, and measure their median accuracy and runtime among 100 executions. It will also record the accuracy and runtime for each execution under the `logs/` directory.
+
+## Create a new weird program
+
+
+## Code structure
+
+
