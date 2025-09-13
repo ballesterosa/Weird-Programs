@@ -8,6 +8,7 @@ unsigned tot_trials = 1000;
 
 uint16_t delays[4096];
 
+// compute the time difference
 uint64_t time_elasped(struct timespec *begin, struct timespec *end)
 {
   int64_t output = end->tv_sec - begin->tv_sec;

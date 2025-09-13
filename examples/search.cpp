@@ -20,6 +20,7 @@ unsigned tot_trials = 1000;
 int data[size];
 uint16_t delays[4096];
 
+// compute the time difference
 uint64_t time_elasped(struct timespec *begin, struct timespec *end)
 {
   int64_t output = end->tv_sec - begin->tv_sec;
@@ -28,6 +29,7 @@ uint64_t time_elasped(struct timespec *begin, struct timespec *end)
   return output;
 }
 
+// a weird function that runs the binary search algorithm
 int bin_search(int* data, int size, int dependency) {
   int left = 0, right = size - 1, mid, target;
   uint8_t slow = delays[delays[WM::longDelay(dependency, 35)] + 3072];
@@ -37,6 +39,7 @@ int bin_search(int* data, int size, int dependency) {
   // read from jmpreg
   uint64_t delay = delays[delays[slow + 2048] + 1024];
 
+  // search target is at BTB WR with ID 0 and 1
   asm volatile(
     WR_READ_INIT(target)
     WR_READ_2(1, 0)
@@ -57,6 +60,7 @@ int bin_search(int* data, int size, int dependency) {
       right = mid - 1; // Search left half
   }
 
+  // write output at BTB WR with ID 2 and 3
   uint8_t* tblPtr = (uint8_t*)decode_table;
   WR_WRITE(2, tblPtr + (mid & 0xFFFF) * TBL_STRIDE);
   WR_WRITE(3, tblPtr + (mid >> 16) * TBL_STRIDE);
@@ -67,6 +71,7 @@ int bin_search(int* data, int size, int dependency) {
   return slow;
 }
 
+// write inputs to BTB, run the weird function, and read outputs from BTB
 void wm_bin_search(int* data, int size, int target, uint8_t* output) {
   unsigned got = 0;
   // flush the cache to create delay for transient execution
@@ -102,6 +107,7 @@ void wm_bin_search(int* data, int size, int target, uint8_t* output) {
   output[3] = (got >> 8) & 0xFF;
 }
 
+// rerun the weird program and run majority voting (when `count` > 1)
 int rerun_bin_search(int* data, int size, int target, int count) {
   const int bytes = 4;
   uint8_t votes[bytes * 8] = {0};
@@ -152,6 +158,7 @@ int rerun_bin_search(int* data, int size, int target, int count) {
   return ret;
 }
 
+// choose a random target from data and check the output
 unsigned test_search(unsigned in) {
   int answer = rand() % size, target = data[answer];
 
@@ -164,9 +171,9 @@ unsigned test_search(unsigned in) {
   return answer != got;
 }
 
+// init data with random ascending values
 void init() {
   const int stride = 128;
-  // init data with random ascending values
   for (int i = 0; i < size; i++) {
     data[i] = i * stride + rand() % stride;
   }

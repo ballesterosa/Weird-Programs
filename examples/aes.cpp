@@ -18,6 +18,7 @@ unsigned tot_trials = 1000;
 
 uint16_t delays[4096];
 
+// compute the time difference
 uint64_t time_elasped(struct timespec *begin, struct timespec *end)
 {
   int64_t output = end->tv_sec - begin->tv_sec;
@@ -65,6 +66,7 @@ void ref_aes_encrypt(const uint8_t* input, const uint8_t* key, uint8_t* output) 
   );
 }
 
+// a weird function that encrypts one AES block using AES-NI
 int aes_encrypt(int dependency) {
   uint8_t slow = delays[delays[WM::longDelay(dependency, 35)] + 3072];
   uint64_t val0, val1;
@@ -119,6 +121,7 @@ int aes_encrypt(int dependency) {
   return slow;
 }
 
+// write inputs to BTB, run the weird function, and read outputs from BTB
 void wm_aes_encrypt(uint8_t* input, uint8_t* key, uint8_t* output) {
   unsigned got = 0;
   // flush the cache to create delay for transient execution
@@ -155,6 +158,7 @@ void wm_aes_encrypt(uint8_t* input, uint8_t* key, uint8_t* output) {
   }
 }
 
+// rerun the weird program and run majority voting (when `count` > 1)
 void rerun_aes(uint8_t* input, uint8_t* key, uint8_t* output, int count) {
   uint8_t votes[128] = {0};
   uint8_t single_output[16] = {0};
@@ -199,6 +203,7 @@ void rerun_aes(uint8_t* input, uint8_t* key, uint8_t* output, int count) {
   printf("\n");
 }
 
+// run both normal and weird AES and compare outputs
 unsigned test_aes(unsigned in) {
   uint8_t key[16], input[16];
   uint8_t ref_output[16] = {0};

@@ -20,6 +20,7 @@ unsigned tot_trials = 1000;
 
 uint16_t delays[4096];
 
+// compute the time difference
 uint64_t time_elasped(struct timespec *begin, struct timespec *end)
 {
   int64_t output = end->tv_sec - begin->tv_sec;
@@ -53,7 +54,10 @@ void ref_simon_encrypt(const uint8_t* input, const uint8_t* key, uint8_t* output
   output[3] = y;
 }
 
-/* Simon encryption weird gates */
+/* 
+  Simon encryption weird functions
+  Each weird function encrypts four rounds
+*/
 int simon_encrypt1(int dependency) {
   GATE_PROLOGUE;
   LOAD_INPUT(0, 1, 2, 3, 4, 5);
@@ -126,6 +130,7 @@ int simon_encrypt8(int dependency) {
   GATE_EPILOGUE;
 }
 
+// write inputs to BTB, run the weird functions, and read outputs from BTB
 unsigned wm_simon_encrypt(const uint8_t* input, const uint8_t* key, uint8_t* output) {
   unsigned got;
   // write input and key to BTB
@@ -176,6 +181,7 @@ unsigned wm_simon_encrypt(const uint8_t* input, const uint8_t* key, uint8_t* out
   return got;
 }
 
+// rerun the weird program and run majority voting (when `count` > 1)
 void rerun_simon(uint8_t* input, uint8_t* key, uint8_t* output, int count) {
   uint8_t votes[32] = {0};
   uint8_t single_output[4] = {0};
@@ -217,12 +223,13 @@ void rerun_simon(uint8_t* input, uint8_t* key, uint8_t* output, int count) {
   printf("\n");
 }
 
+// run both normal and weird Simon and compare outputs
 unsigned test_simon(unsigned in) {
   uint8_t key[8], input[4];
   uint8_t ref_output[4] = {0};
   uint8_t wm_output[4] = {0};
 
-  // init Simon key and input with random
+  // init Simon key and input with random values
   if (random_key) {
     ((unsigned*)key)[0] = rand();
     ((unsigned*)key)[1] = rand();

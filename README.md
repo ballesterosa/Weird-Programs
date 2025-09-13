@@ -24,9 +24,14 @@ The executables in `build/rerun3` will run the weird programs with 2-out-of-3 ma
 
 To reproduce our results, execute the bash script [`run.sh`](./run.sh), which will execute all our weird programs, with and without majority voting, and measure their median accuracy and runtime among 100 executions. It will also record the accuracy and runtime for each execution under the `logs/` directory.
 
-## Create a new weird program
-
-
 ## Code structure
 
+Our code includes a software library that provides helpful functions to impelment a weird program and our example weird programs.
 
+The [`include/`](./include/) and [`src/`](./src/) folders contain the source code of the software library, which allows weird programs to allocate BTB weird registers, access their values, and trigger transient execution.
+
+The [`examples/`](./examples/) folder contains the source code of the example weird programs.
+We implemented AES encryption ([`aes.cpp`](./examples/aes.cpp)), Simon encryption ([`simon.cpp`](./examples/simon.cpp)), and the binary search algorithm ([`search.cpp`](./examples/search.cpp)).
+
+In addition, we provide a small example ([`gates.cpp`](./examples/gates.cpp)) that simply write and read a random value to and from a BTB weird register. 
+This can be a great starting point to create a new weird program.

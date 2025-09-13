@@ -1,9 +1,9 @@
 cmake_minimum_required(VERSION 3.14)
-project(WeirdMachine LANGUAGES CXX)
 
 # use clang to compile
 set(CMAKE_CXX_COMPILER clang++-17)
 set(CMAKE_C_COMPILER clang-17)
+project(WeirdMachine LANGUAGES CXX)
 
 # Set output directories for compiled files
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)

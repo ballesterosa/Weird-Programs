@@ -1,6 +1,10 @@
 #ifndef SIMON_H
 #define SIMON_H
 
+/*
+  Macros for Simon encryption
+*/
+
 #define z0 0b10110011100001101010010001011111
 #define ROUNDS 32
 #define ROR(x, r) ((x >> r) | (x << (16 - r)))
