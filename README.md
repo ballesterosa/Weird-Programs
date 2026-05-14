@@ -1,7 +1,11 @@
 # Weird Programs
 
-An implementation of microarchitectural weird machines that performs computation using *weird programs* that outperforms the existing *weird circuits* 1-2 orders of magnitude speedup.
-For more information, please refer to our paper.
+Weird programs are microarchitectural weird machines that perform computation using Transient Architectural Execution. They are over two orders of magnitude faster than the existing [*weird gates*](https://github.com/joeywang4/Flexo).
+For more information, please refer to [our paper](https://doi.ieeecomputersociety.org/10.1109/SP63933.2026.00066):
+
+> Ping-Lun Wang, Fraser Brown, Riccardo Paccagnella, Eyal Ronen, Riad S. Wahby, Yuval Yarom.
+> "Transient Architectural Execution: From Weird Gates to Weird Programs."
+> IEEE Symposium on Security and Privacy (SP), 2026.
 
 ## What are weird programs?
 
@@ -11,7 +15,7 @@ This means that there is no visible architectural trace, and it is not possible 
 
 Previously, μWMs adopt a circuit model and perform computation using small logic gates (*weird gates*) with limited computational ability.
 We instead propose *weird programs* that adopt the **processor model**, which allows μWMs to perform computation using ISA instructions that are much more powerful than small logic gates through *transient architectural execution*.
-This significantly improves the computational ability and the performance of μWMs, and it is a lot easier to implement μWMs following our construction as programmers can create a weird program similar to how they write a C++ program.
+This significantly improves the computational capabilities and the performance of μWMs, and it is a lot easier to implement μWMs following our construction as programmers can create a weird program similar to how they write a C++ program.
 
 ## Compile and run our code
 
