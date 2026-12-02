@@ -65,7 +65,7 @@ void __always_inline nopDelay(int amount, int begin = 0) {
 
 // create memory fence
 void __always_inline fence() {
-  asm volatile("SERIALIZE");
+  asm volatile("cpuid" ::: "eax", "ebx", "ecx", "edx", "memory");
   asm volatile("lfence");
   asm volatile("mfence");
   return;
