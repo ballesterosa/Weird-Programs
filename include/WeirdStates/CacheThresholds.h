@@ -9,6 +9,7 @@ namespace WM {
 
   inline constexpr CacheThreshold cacheThresholds[] = {
     {"AMD Ryzen 9 7900X3D 12-Core Processor", 221},
+    {"Intel(R) Xeon(R) Gold 6312U CPU @ 2.40GHz", 89},
     {nullptr, 0},
   };
 }

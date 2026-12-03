@@ -1,6 +1,8 @@
 # Measure this CPU's cache hit threshold and record it in CacheThresholds.h
 
-# Runs calibrate.elf (pinned to one core so both rdtscp reads use the same TSC),
+# Runs calibrate.elf (pinned to one core so both rdtscp reads use the same TSC)
+# after a busy warm-up, so latencies are measured at the clocks a running weird
+# program sees (an idle, clocked-down core makes misses look slower in TSC ticks),
 # picks the threshold that correctly labels the most hit/miss samples
 # and adds or replaces this CPU's entry in the header.
 # Rebuild the program after.
@@ -42,13 +44,17 @@ def cpu_model() -> str:
     return "unknown"
 
 # Threshold t (hit: latency < t, miss: latency >= t) that correctly labels the most samples.
+# Of the tied thresholds, take the one nearest the midpoint of the hit p99 and the miss p1:
+# the tie set's own middle moves with a few outlier samples and can land right next to
+# the misses, which get faster when the clocks go up.
 def best_threshold(hits: list[int], misses: list[int]) -> tuple[int, int]:
     hits, misses = sorted(hits), sorted(misses)
     err = {t: len(hits) - bisect_left(hits, t) + bisect_left(misses, t)
            for t in range(hits[0], misses[len(misses) * 99 // 100] + 2)}
     best = min(err.values())
     ties = [t for t, e in err.items() if e == best]
-    return ties[len(ties) // 2], best
+    mid = (hits[len(hits) * 99 // 100] + misses[len(misses) // 100]) / 2
+    return min(ties, key=lambda t: abs(t - mid)), best
 
 
 def percentiles(xs: list[int]) -> str:
@@ -73,11 +79,13 @@ def main():
     ap.add_argument("--elf", default=ELF, help="calibrate.elf binary")
     ap.add_argument("--header", default=HEADER, help="header to update")
     ap.add_argument("-n", "--samples", type=int, default=200000)
+    ap.add_argument("-w", "--warmup-ms", type=int, default=2000,
+                    help="busy-spin this long before sampling (default: 2000)")
     args = ap.parse_args()
 
     core = min(os.sched_getaffinity(0))
     os.sched_setaffinity(0, {core})  # inherited by calibrate.elf
-    out = subprocess.run([args.elf, str(args.samples)], capture_output=True,
+    out = subprocess.run([args.elf, str(args.samples), str(args.warmup_ms)], capture_output=True,
                          text=True, check=True).stdout
     pairs = [tuple(map(int, line.split())) for line in out.splitlines()]
     hits, misses = [h for h, _ in pairs], [m for _, m in pairs]
