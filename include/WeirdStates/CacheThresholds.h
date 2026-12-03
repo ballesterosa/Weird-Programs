@@ -8,7 +8,7 @@ namespace WM {
   struct CacheThreshold { const char* cpu; uint64_t cycles; };
 
   inline constexpr CacheThreshold cacheThresholds[] = {
-    {"AMD Ryzen 9 7900X3D 12-Core Processor", 221},
+    {"AMD Ryzen 9 7900X3D 12-Core Processor", 198},
     {"Intel(R) Xeon(R) Gold 6312U CPU @ 2.40GHz", 89},
     {nullptr, 0},
   };
