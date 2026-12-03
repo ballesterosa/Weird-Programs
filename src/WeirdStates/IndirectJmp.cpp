@@ -12,16 +12,24 @@
 #include <sys/mman.h>
 #include <x86intrin.h>
 #include <cstdio>
+#include <cerrno>
+#include <cstring>
+#include <vector>
 #include "WeirdStates/IndirectJmp.h"
 #include "Util.h"
 #include "TransientWindows/RetBased.h"
 #include "WeirdStates/CacheChannel.h"
 
-#define REG_COUNT 1024
 #define REG_BYTES 2
 #define SIDE_CHANNEL_SIZE 16384
+#define STR_(x) #x
+#define STR(x) STR_(x)
 
 uint8_t* sideChannel;
+uint8_t* slotOf[REG_COUNT];
+unsigned slotNext;
+uint8_t* ringBase;
+bool freshLaps;
 // extern void* end;
 
 namespace WM {
@@ -58,6 +66,55 @@ int setHistory(int val) {
     val >>= 2;
   }
   return out;
+}
+
+// jump through a WR slot to `tblPtr`: a write when architectural, a read when
+// transient (`tblPtr` unresolved)
+__attribute__((noinline))
+unsigned jumpH(uint8_t* regPtr, uint8_t* tblPtr) {
+  unsigned got;
+  asm volatile(
+    "xor %%eax, %%eax\n"
+    "mov %[tblPtr], %%rbx\n"
+    "call *%[regPtr]\n"
+    "mov %%eax, %[got]\n"
+    : [got] "=r" (got)
+    : [tblPtr] "r" (tblPtr), [regPtr] "r" (regPtr)
+    : "rax", "rbx"
+  );
+  return got;
+}
+
+// is any logical register's current slot inside the lap at `base`?
+static bool lapInUse(const uint8_t* base, size_t size) {
+  for (unsigned i = 0; i < REG_COUNT; i++)
+    if (slotOf[i] >= base && slotOf[i] < base + size) return true;
+  return false;
+}
+
+// map a copy of the jmpreg stubs at a virtual address never used before and make it the current lap
+// the BTB is indexed by virtual address, so all its stubs are new
+// A lap is unmapped once it is at least `keep` laps old and no register still points
+// into it, unmapping a lap that holds a register's only slot would erase that register
+// (a transient jump into an unmapped page just stalls).
+void nextLap() {
+  const size_t size = (size_t)REG_COUNT * ALIGN, keep = 16;
+  static uintptr_t hint = (uintptr_t)1 << 45;
+  static std::vector<uint8_t*> laps;  // oldest first
+  void* p;
+  while ((p = mmap((void*)hint, size, PROT_READ | PROT_WRITE,
+                   MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0)) == MAP_FAILED) {
+    if (errno != EEXIST) { perror("nextLap: mmap"); exit(1); }
+    hint += size;
+  }
+  hint += size;
+  memcpy(p, (void*)jmpreg0, size);
+  mprotect(p, size, PROT_READ | PROT_EXEC);
+
+  for (size_t i = 0; i + keep < laps.size();)
+    if (lapInUse(laps[i], size)) i++;
+    else { munmap(laps[i], size); laps.erase(laps.begin() + i); }
+  laps.push_back(ringBase = (uint8_t*)p);
 }
 
 // allocate memory for the cache side channel
@@ -233,7 +290,7 @@ void jmpreg0() {
     "    jmpreg\\@:\n"
     "        jmp *%rbx\n"
     ".endm\n"
-    ".rept 1024\n"
+    ".rept " STR(REG_COUNT) "\n"
     "    GEN_JMP\n"
     ".endr\n"
   );

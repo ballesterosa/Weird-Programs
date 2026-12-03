@@ -14,7 +14,9 @@
 /* Config */
 const int rerun = RERUN;
 const int verbose = 0;
-const int size = 512 * 1024;
+// 16K entries (~14 iterations): on Zen 4 the loop for 512K entries (~19 iterations)
+// doesn't fit in one transient window and the result is right only ~30% of the time
+const int size = 16 * 1024;
 unsigned tot_trials = 1000;
 
 int data[size];
@@ -85,6 +87,8 @@ void wm_bin_search(int* data, int size, int target, uint8_t* output) {
   got += WM::write(0, target & 0xFFFF);
   got += WM::randHistory();
   got += WM::write(1, target >> 16);
+  WM::newSlot(2);
+  WM::newSlot(3);
   WM::fence();
   WM::nopDelay(65536);
   WM::fence();

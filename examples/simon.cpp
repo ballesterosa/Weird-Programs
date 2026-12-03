@@ -142,6 +142,8 @@ unsigned wm_simon_encrypt(const uint8_t* input, const uint8_t* key, uint8_t* out
     i += WM::longDelay(got, 3);
     got = WM::write(i + 2, key[2 * i + 1] + (key[2 * i] << 8));
   }
+  // registers 6-49 are only written in transient execution: give them fresh slots
+  for (int id = 6; id < 50; id++) WM::newSlot(id);
   WM::fence();
   WM::nopDelay(65536);
   WM::fence();

@@ -66,7 +66,9 @@ void ref_aes_encrypt(const uint8_t* input, const uint8_t* key, uint8_t* output) 
   );
 }
 
-// a weird function that encrypts one AES block using AES-NI
+// a weird function that encrypts one AES block using AES-NI and writes back half
+// of the ciphertext: a full write-back exceeds Zen 4's ~62 branches per window
+template <int half>
 int aes_encrypt(int dependency) {
   uint8_t slow = delays[delays[WM::longDelay(dependency, 35)] + 3072];
   uint64_t val0, val1;
@@ -106,14 +108,17 @@ int aes_encrypt(int dependency) {
     : [val0]"=r"(val0), [val1]"=r"(val1) : [target]"r"(delay) : "rax", "rbx", "xmm0", "xmm1", "xmm2", "xmm3"
   );
   uint8_t* tblPtr = (uint8_t*)decode_table;
-  WR_WRITE(16, tblPtr + (val0 & 0xFFFF) * TBL_STRIDE);
-  WR_WRITE(17, tblPtr + ((val0 >> 16) & 0xFFFF) * TBL_STRIDE);
-  WR_WRITE(18, tblPtr + ((val0 >> 32) & 0xFFFF) * TBL_STRIDE);
-  WR_WRITE(19, tblPtr + ((val0 >> 48) & 0xFFFF) * TBL_STRIDE);
-  WR_WRITE(20, tblPtr + (val1 & 0xFFFF) * TBL_STRIDE);
-  WR_WRITE(21, tblPtr + ((val1 >> 16) & 0xFFFF) * TBL_STRIDE);
-  WR_WRITE(22, tblPtr + ((val1 >> 32) & 0xFFFF) * TBL_STRIDE);
-  WR_WRITE(23, tblPtr + ((val1 >> 48) & 0xFFFF) * TBL_STRIDE);
+  if constexpr (half == 0) {
+    WR_WRITE(16, tblPtr + (val0 & 0xFFFF) * TBL_STRIDE);
+    WR_WRITE(17, tblPtr + ((val0 >> 16) & 0xFFFF) * TBL_STRIDE);
+    WR_WRITE(18, tblPtr + ((val0 >> 32) & 0xFFFF) * TBL_STRIDE);
+    WR_WRITE(19, tblPtr + ((val0 >> 48) & 0xFFFF) * TBL_STRIDE);
+  } else {
+    WR_WRITE(20, tblPtr + (val1 & 0xFFFF) * TBL_STRIDE);
+    WR_WRITE(21, tblPtr + ((val1 >> 16) & 0xFFFF) * TBL_STRIDE);
+    WR_WRITE(22, tblPtr + ((val1 >> 32) & 0xFFFF) * TBL_STRIDE);
+    WR_WRITE(23, tblPtr + ((val1 >> 48) & 0xFFFF) * TBL_STRIDE);
+  }
   WM::nopDelay(65536);
 
   // transient execution ends
@@ -122,13 +127,17 @@ int aes_encrypt(int dependency) {
 }
 
 // write inputs to BTB, run the weird function, and read outputs from BTB
-void wm_aes_encrypt(uint8_t* input, uint8_t* key, uint8_t* output) {
-  unsigned got = 0;
-  // flush the cache to create delay for transient execution
+// flush the cache to create delay for transient execution
+void flush_delays() {
   _mm_clflush(&delays[0]);
   _mm_clflush(&delays[1024]);
   _mm_clflush(&delays[2048]);
   _mm_clflush(&delays[3072]);
+}
+
+void wm_aes_encrypt(uint8_t* input, uint8_t* key, uint8_t* output) {
+  unsigned got = 0;
+  flush_delays();
 
   // write input and key to BTB
   for (int i = 0; i < 8; i++) {
@@ -138,6 +147,8 @@ void wm_aes_encrypt(uint8_t* input, uint8_t* key, uint8_t* output) {
     got += WM::randHistory();
     got = WM::write(i + 8, key[2 * i] + (key[2 * i + 1] << 8));
   }
+  // registers 16-23 are only written in transient execution: give them fresh slots
+  for (int id = 16; id < 24; id++) WM::newSlot(id);
   WM::fence();
   WM::nopDelay(65536);
   WM::fence();
@@ -145,7 +156,12 @@ void wm_aes_encrypt(uint8_t* input, uint8_t* key, uint8_t* output) {
   // run AES encryption
   got += WM::randHistory();
   int delay = WM::longDelay(got, 3);
-  delay = aes_encrypt(delay);
+  delay = aes_encrypt<0>(delay);
+  WM::fence();
+  flush_delays();
+  WM::fence();
+  WM::nopDelay(16384);
+  delay = aes_encrypt<1>(delay);
   WM::fence();
   WM::nopDelay(10000);
   WM::fence();
